@@ -15,6 +15,8 @@ class Main:
         pg.init()
 
         self.window = pg.display.set_mode([WIDTH, HEIGHT])
+        pg.display.set_caption("Chess")
+        self.clock = pg.time.Clock()
 
         self.game = Game()
 
@@ -27,20 +29,29 @@ class Main:
 
 
         while True:
-            game.show_bg(window)
-            game.show_last_moves(window)
-            game.show_moves(window)
-            game.show_pieces(window)
+            game.show_all(window)
 
             if dragger.dragging:
                 dragger.update_blit(window)
+
+            game.show_end(window)
 
         
             for event in pg.event.get():
 
 
+                # nytt parti
+                if event.type == pg.KEYDOWN and event.key == pg.K_r:
+                    self.game = Game()
+                    game = self.game
+                    dragger = game.dragger
+                    board = game.board
+
+                elif game.game_over and event.type != pg.QUIT:
+                    continue
+
                 #CLICK
-                if event.type == pg.MOUSEBUTTONDOWN:
+                elif event.type == pg.MOUSEBUTTONDOWN:
                     dragger.update_mouse(event.pos)
 
                     clicked_row = dragger.mouseY // SQSIZE
@@ -136,16 +147,9 @@ class Main:
 
 
             pg.display.update()
+            self.clock.tick(60)
 
 
-
-main = Main()
-main.mainloop()
-
-
-
-
-
-
-
-
+if __name__ == "__main__":
+    main = Main()
+    main.mainloop()

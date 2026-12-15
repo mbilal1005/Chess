@@ -1,48 +1,42 @@
 # Chess
 
-A fully playable two-player chess game built with Python and Pygame. All standard chess rules are implemented, including check detection, castling, and pawn promotion.
+A two-player chess game built with Python and Pygame. It handles check, checkmate, stalemate, castling, en passant and pawn promotion.
 
 ## Features
 
-- **Player vs Player** — two players on the same machine, taking turns
-- **Legal move validation** — only valid moves are accepted; illegal moves are ignored
-- **Check detection** — moves that leave the king in check are filtered out
-- **Castling** — both kingside and queenside castling supported
-- **Pawn promotion** — pawns are automatically promoted to queen upon reaching the back rank
-- **Drag-and-drop interface** — click and drag pieces to move them
-- **Move highlighting** — valid destinations are highlighted when dragging a piece
-- **Last move indicator** — the previous move is shown in blue after each turn
+- **Player vs player:** two players on the same computer take turns
+- **Legal moves only:** moves that would leave your own king in check are not allowed
+- **Check, checkmate and stalemate:** the king in check is marked red, and the game ends with a message on checkmate or stalemate
+- **Castling:** both sides, but not out of, through or into check
+- **En passant**
+- **Pawn promotion:** a pawn that reaches the last rank becomes a queen
+- **Drag and drop:** valid squares light up while you hold a piece, and the last move is shown in blue
+- **New game:** press R at any time
 
 ## Tech Stack
 
 - **Python 3.10+**
-- **Pygame** — rendering, event handling, and the game loop
+- **Pygame**: rendering, event handling, and the game loop
 
 ## Getting Started
 
 ### Prerequisites
 
 ```bash
-pip install pygame
+pip install -r requirements.txt
 ```
 
 ### Running the game
 
 ```bash
-cd Sjakk_v2
-python main.py
+python Sjakk_v2/main.py
 ```
-
-> **Note:** The image paths in `Piece.py` are currently relative to a `Python/` directory. If you run from inside `Sjakk_v2/`, update the path in `Piece.py` `set_texture()` to:
-> ```python
-> self.texture = os.path.join(f'images/imgs-{size}px/{self.color}_{self.name}.png')
-> ```
 
 ## Project Structure
 
 ```
 Sjakk_v2/
-├── main.py        # Entry point — game loop and event handling
+├── main.py        # Entry point: game loop and event handling
 ├── game.py        # Rendering logic (board, pieces, highlights)
 ├── board.py       # Board state, move execution, and move generation
 ├── Piece.py       # Piece classes (Pawn, Knight, Bishop, Rook, Queen, King)
@@ -58,7 +52,8 @@ Sjakk_v2/
 ## How to Play
 
 1. White always moves first.
-2. Click and hold a piece to pick it up — valid moves are highlighted in red.
+2. Click and hold a piece to pick it up: valid moves are highlighted in red.
 3. Release the piece on a highlighted square to make the move.
 4. Turns alternate between white and black.
 5. Pawns reaching the opposite back rank are automatically promoted to queens.
+6. Press R to start a new game.

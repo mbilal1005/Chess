@@ -10,6 +10,8 @@ class Game:
         self.next_player = "white"
         self.board = Board() 
         self.dragger = Dragger()
+        self.check = False
+        self.game_over = None
 
 
     def show_bg(self, window):
@@ -68,7 +70,49 @@ class Game:
 
 
 
+    def show_check(self, window):
+        if not self.check:
+            return
+        for row in range(ROWS):
+            for col in range(COLS):
+                piece = self.board.squares[row][col].piece
+                if isinstance(piece, King) and piece.color == self.next_player:
+                    rect = (col * SQSIZE, row * SQSIZE, SQSIZE, SQSIZE)
+                    pygame.draw.rect(window, (200, 70, 70), rect)
+
+
+    def show_end(self, window):
+        if not self.game_over:
+            return
+        shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        shade.fill((0, 0, 0, 140))
+        window.blit(shade, (0, 0))
+
+        big = pygame.font.SysFont(None, 72)
+        small = pygame.font.SysFont(None, 32)
+        title = big.render(self.game_over, True, (255, 255, 255))
+        hint = small.render("Press R for a new game", True, (220, 220, 220))
+        window.blit(title, title.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 20)))
+        window.blit(hint, hint.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 35)))
+
+
+    def show_all(self, window):
+        self.show_bg(window)
+        self.show_last_moves(window)
+        self.show_check(window)
+        self.show_moves(window)
+        self.show_pieces(window)
+
+
     # other methods 
 
     def next_turn(self):
         self.next_player = 'white' if self.next_player == 'black' else 'black'
+
+        self.check = self.board.king_in_check(self.next_player)
+        if not self.board.has_legal_moves(self.next_player):
+            if self.check:
+                winner = "White" if self.next_player == "black" else "Black"
+                self.game_over = f"Checkmate! {winner} wins"
+            else:
+                self.game_over = "Stalemate, draw"

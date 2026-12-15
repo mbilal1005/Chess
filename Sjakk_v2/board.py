@@ -14,6 +14,7 @@ class Board():
     def __init__ (self):
         self.squares = [[0,0,0,0,0,0,0,0] for col in range(COLS)] 
         self.last_move = None
+        self.en_passant = None
         self.create()
         self.leggeTil("white")
         self.leggeTil("black")
@@ -24,9 +25,22 @@ class Board():
         initial = move.initial 
         final = move.final 
 
+        # en passant: bonden slår diagonalt til en tom rute
+        en_passant_capture = (piece.name == "pawn" and initial.col != final.col
+                              and self.squares[final.row][final.col].isempty())
+
         # console board move update
         self.squares[initial.row][initial.col].piece = None 
         self.squares[final.row][final.col].piece = piece
+
+        if en_passant_capture:
+            self.squares[initial.row][final.col].piece = None
+
+        # ruta bak en bonde som gikk to steg kan slås en passant i neste trekk
+        if piece.name == "pawn" and abs(final.row - initial.row) == 2:
+            self.en_passant = Square((initial.row + final.row) // 2, final.col)
+        else:
+            self.en_passant = None
 
 
         # pawn promotion 
@@ -36,9 +50,15 @@ class Board():
         # king casteling 
         if piece.name == "king":
             if self.castling(initial, final):
-                diff = final.col - initial.col
-                rook = piece.left_rook if (diff < 0) else piece.right_rook
-                self.move(rook, rook.moves[-1])
+                row = initial.row
+                if final.col < initial.col:
+                    rook_from, rook_to = 0, 3
+                else:
+                    rook_from, rook_to = 7, 5
+                rook = self.squares[row][rook_from].piece
+                self.squares[row][rook_from].piece = None
+                self.squares[row][rook_to].piece = rook
+                rook.moved = True
 
 
         #move
@@ -63,6 +83,32 @@ class Board():
         return abs(initial.col - final.col) == 2
 
 
+    def king_in_check(self, color):
+        temp_board = copy.deepcopy(self)
+        for row in range(ROWS):
+            for col in range(COLS):
+                if temp_board.squares[row][col].has_rival_piece(color):
+                    p = temp_board.squares[row][col].piece
+                    temp_board.calc_moves(p, row, col, bool=False)
+                    for m in p.moves:
+                        if isinstance(m.final.piece, King):
+                            return True
+        return False
+
+
+    def has_legal_moves(self, color):
+        for row in range(ROWS):
+            for col in range(COLS):
+                if self.squares[row][col].has_team_piece(color):
+                    p = self.squares[row][col].piece
+                    self.calc_moves(p, row, col, bool=True)
+                    found = len(p.moves) > 0
+                    p.clear_moves()
+                    if found:
+                        return True
+        return False
+
+
     def in_check(self, piece, move):
         temp_piece = copy.deepcopy(piece)
         temp_board = copy.deepcopy(self)
@@ -83,7 +129,9 @@ class Board():
 
 
     def calc_moves(self, piece, row, col, bool=True):
-        "kalkulerer mulige lvlige trekk for en spesifikk brikke"
+        "kalkulerer mulige lovlige trekk for en spesifikk brikke"
+
+        piece.clear_moves()
 
 
         def pawn_moves():
@@ -146,6 +194,20 @@ class Board():
                         else:
                              piece.add_move(move)
 
+                    # en passant
+                    elif self.en_passant is not None and self.en_passant == Square(possible_move_row, possible_move_col) \
+                            and self.squares[row][possible_move_col].has_rival_piece(piece.color) \
+                            and self.squares[row][possible_move_col].piece.name == "pawn":
+                        initial = Square(row, col)
+                        final = Square(possible_move_row, possible_move_col)
+                        move = Move(initial, final)
+
+                        if bool:
+                            if not self.in_check(piece, move):
+                                piece.add_move(move)
+                        else:
+                            piece.add_move(move)
+
 
         def knight_moves():
             # maks 8 mulige trekk
@@ -182,8 +244,6 @@ class Board():
                             if not self.in_check(piece, move):
 
                                 piece.add_move(move)
-                            else: 
-                                break
                         else:
                              piece.add_move(move)
                       
@@ -262,7 +322,8 @@ class Board():
                     if self.squares[possible_move_row][possible_move_col].isempty_or_rival(piece.color):
                         # a squares of the move
                         initial = Square(row, col)
-                        final = Square(possible_move_row,possible_move_col)
+                        final_piece = self.squares[possible_move_row][possible_move_col].piece
+                        final = Square(possible_move_row, possible_move_col, final_piece)
 
                         # create move
                         move = Move(initial, final)
@@ -274,13 +335,11 @@ class Board():
                             if not self.in_check(piece, move):
 
                                 piece.add_move(move)
-                            else:
-                                break
                         else:
                              piece.add_move(move)
 
             # castling moves
-            if not piece.moved:
+            if not piece.moved and (not bool or not self.king_in_check(piece.color)):
                 # queen castling
                 left_rook = self.squares[row][0].piece
                 if isinstance(left_rook, Rook):
@@ -295,11 +354,8 @@ class Board():
                                 # adds left rook to king
                                 piece.left_rook = left_rook
 
-                                # rook move
-                                initial = Square(row, 0)
-                                final = Square(row, 3)
-                                moveR = Move(initial, final)
-                                
+                                # ruta kongen går over
+                                moveP = Move(Square(row, col), Square(row, 3))
 
                                 # king move
                                 initial = Square(row, col)
@@ -309,14 +365,9 @@ class Board():
 
                                 #check if checks 
                                 if bool:
-                                    if not self.in_check(piece, moveK) and not self.in_check(left_rook, moveR):
-                                        # append rook
-                                        left_rook.add_move(moveR)
-
-                                        # append konge
+                                    if not self.in_check(piece, moveK) and not self.in_check(piece, moveP):
                                         piece.add_move(moveK)
                                 else:
-                                    left_rook.add_move(moveR)
                                     piece.add_move(moveK)
 
 
@@ -333,14 +384,11 @@ class Board():
                                 break
 
                             if c == 6:
-                                print("lei")
                                 # adds right rook to king
                                 piece.right_rook = right_rook
 
-                                # rook move
-                                initial = Square(row, 7)
-                                final = Square(row, 5)
-                                moveR = Move(initial, final)
+                                # ruta kongen går over
+                                moveP = Move(Square(row, col), Square(row, 5))
 
                                 # king move
                                 initial = Square(row, col)
@@ -349,14 +397,9 @@ class Board():
 
                                   #check if checks 
                                 if bool:
-                                    if not self.in_check(piece, moveK) and not self.in_check(right_rook, moveR):
-                                        # append rook
-                                        right_rook.add_move(moveR)
-
-                                        # append konge
+                                    if not self.in_check(piece, moveK) and not self.in_check(piece, moveP):
                                         piece.add_move(moveK)
                                 else:
-                                    right_rook.add_move(moveR)
                                     piece.add_move(moveK)
 
       

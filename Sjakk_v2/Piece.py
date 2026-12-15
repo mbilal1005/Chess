@@ -1,5 +1,7 @@
 import os
 
+IMG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'images')
+
 
 class Piece():
     def __init__(self, name, color, value, texture = None, texture_rect = None):
@@ -18,8 +20,7 @@ class Piece():
         self.texture_rect = texture_rect 
 
     def set_texture(self, size = 80):
-        self.texture =  os.path.join(
-            f'Python/Sjakk_v2/images/imgs-{size}px/{self.color}_{self.name}.png')
+        self.texture = os.path.join(IMG_DIR, f'imgs-{size}px', f'{self.color}_{self.name}.png')
 
 
 
